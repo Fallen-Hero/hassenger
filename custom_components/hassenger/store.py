@@ -278,11 +278,11 @@ class HassengerStore:
         return user_id in thread.get("participants", [])
 
     @staticmethod
-    def _limited(value: object, maximum: int, label: str, *, required: bool = False) -> str:
+    def _limited(value: object, maximum: int, label: str, *, required: bool = False, multiline: bool = False) -> str:
         clean = str(value or "").strip()
         if required and not clean:
             raise ValueError(f"{label} cannot be empty")
-        if len(clean) > maximum or any(ord(char) < 32 for char in clean):
+        if len(clean) > maximum or any(ord(char) < 32 and not (multiline and char == "\n") for char in clean):
             raise ValueError(f"{label} is invalid or too long")
         return clean
 
@@ -491,7 +491,7 @@ class HassengerStore:
                 for existing in self.data["messages"].get(thread_id, []):
                     if existing.get("client_id") == request_id and existing.get("sender_id") == sender_id:
                         return deepcopy(existing)
-            clean = self._limited(text, MAX_MESSAGE_LENGTH, "Message")
+            clean = self._limited(text, MAX_MESSAGE_LENGTH, "Message", multiline=True)
             clean_attachment = self.normalize_attachment(attachment)
             if not clean and not clean_attachment:
                 raise ValueError("Message or image attachment is required")
