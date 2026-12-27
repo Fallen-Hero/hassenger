@@ -295,6 +295,23 @@ async def main():
         raise AssertionError("A direct conversation with self was allowed")
     message = await store.send_message(thread["id"], "person_2", "Person #2", "Original")
 
+    # A message may span lines (the card's message field is multiline); other
+    # control characters stay rejected and titles still refuse newlines.
+    multiline = await store.send_message(thread["id"], "person_2", "Person #2", "Line one\nLine two")
+    assert multiline["text"] == "Line one\nLine two"
+    try:
+        await store.send_message(thread["id"], "person_2", "Person #2", "bad\x00char")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("A message with a NUL character was allowed")
+    try:
+        await store.create_thread("Bad\ntitle", ["person_1", "person_2"], "person_1")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("A thread title with a newline was allowed")
+
     # Administrator status is not membership. Admin-only management APIs may
     # create/delete threads, but private message content remains participant-only.
     assert store.list_threads("administrator_outsider", True) == []
